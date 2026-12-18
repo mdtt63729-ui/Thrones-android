@@ -2,6 +2,8 @@ name: Build PICS (release APK)
 
 on:
   push:
+    branches: [main, plugin-tester]
+  pull_request:
     branches: [main]
   workflow_dispatch:
 
