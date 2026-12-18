@@ -16,3 +16,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "PinterestGrab"
 include(":app")
+include(":plugintester")
