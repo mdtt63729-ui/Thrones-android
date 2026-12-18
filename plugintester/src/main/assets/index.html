@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Plugin Tester</title>
+<style>
+  :root{
+    --bg:#0b0f16; --panel:#111826; --panel2:#0e1521; --line:#1e2a3d;
+    --text:#e6edf7; --muted:#8798b0; --accent:#3ddc97; --accent2:#5b9dff;
+    --warn:#f0b429; --err:#ff6b6b; --net:#7c8aa5;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:30px}
+  header{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,#121a28,#0b0f16);position:sticky;top:0;z-index:5}
+  header h1{font-size:15px;margin:0;letter-spacing:.3px}
+  header .dot{width:9px;height:9px;border-radius:50%;background:var(--accent);box-shadow:0 0 10px var(--accent)}
+  header small{color:var(--muted);margin-left:auto;font-family:var(--mono);font-size:11px}
+  main{padding:12px;display:grid;gap:12px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px}
+  .card h2{font-size:11px;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);margin:0 0 10px}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  input[type=text],input[type=number],select{
+    background:var(--panel2);border:1px solid var(--line);color:var(--text);
+    border-radius:8px;padding:10px;font:inherit;min-width:0;flex:1 1 140px;
+  }
+  input:focus,select:focus{outline:none;border-color:var(--accent2)}
+  button{
+    background:#1b2536;border:1px solid var(--line);color:var(--text);
+    border-radius:8px;padding:10px 14px;font:inherit;cursor:pointer;
+  }
+  button:active{background:#22304a}
+  button:disabled{opacity:.45}
+  button.primary{background:linear-gradient(180deg,#2f8f6b,#227052);border-color:#2f8f6b;font-weight:600}
+  button.ghost{background:transparent}
+  .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}
+  .chip{font-size:12px;padding:6px 10px;border-radius:999px;border:1px solid var(--line);background:var(--panel2);color:var(--muted)}
+  .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin-top:8px}
+  .grid2 label{display:block;font-size:10px;color:var(--muted);margin-bottom:3px;text-transform:uppercase;letter-spacing:.06em}
+  .grid2 input,.grid2 select{width:100%;flex:none;padding:8px}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
+  th{font-size:10px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
+  td.num{font-family:var(--mono);font-size:12px;color:var(--muted)}
+  .badge{display:inline-block;font-size:10px;font-family:var(--mono);padding:3px 7px;border-radius:999px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+  .badge.workable{color:#0b0f16;background:var(--accent);border-color:var(--accent);font-weight:700}
+  .badge.partial{color:#0b0f16;background:var(--warn);border-color:var(--warn);font-weight:700}
+  .badge.broken{color:#fff;background:#7a2331;border-color:#a13444;font-weight:700}
+  .badge.testing{color:#0b0f16;background:var(--accent2);border-color:var(--accent2);font-weight:700}
+  #log{font-family:var(--mono);font-size:11px;line-height:1.5;height:300px;overflow:auto;background:#080c12;border:1px solid var(--line);border-radius:10px;padding:9px;white-space:pre-wrap;word-break:break-word}
+  #log .ln{display:block}
+  #log .t{color:#4a5a72;margin-right:6px}
+  #log .s{color:#5b9dff;margin-right:6px}
+  #log .ok{color:var(--accent)} #log .warn{color:var(--warn)}
+  #log .err{color:var(--err)} #log .net{color:var(--net)} #log .plugin{color:#b39ddb}
+  #log .hidden{display:none}
+  .bar{height:6px;background:#16202f;border-radius:999px;overflow:hidden;margin-top:10px}
+  .bar>i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent2),var(--accent));transition:width .2s}
+  .stats{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+  .stat{background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:6px 10px;font-size:11px;color:var(--muted)}
+  .stat b{color:var(--text);font-family:var(--mono)}
+  .stat.w b{color:var(--accent)} .stat.p b{color:var(--warn)} .stat.b b{color:var(--err)}
+  .muted{color:var(--muted);font-size:12px}
+  .tabs{display:flex;gap:5px;margin-bottom:8px}
+  .tab{font-size:11px;padding:5px 10px;border-radius:7px;border:1px solid var(--line);background:var(--panel2);color:var(--muted)}
+  .tab.on{color:var(--text);border-color:var(--accent2);background:#1b2740}
+  .errbox{color:var(--err);font-size:11px;font-family:var(--mono);margin-top:7px}
+  .empty{padding:18px;text-align:center;color:var(--muted);font-size:12px}
+  .linkbtn{font-family:var(--mono);font-size:11px;padding:5px 8px;border-radius:6px}
+</style>
+</head>
+<body>
+<header>
+  <span class="dot"></span>
+  <h1>Plugin Tester</h1>
+  <small id="health">ready</small>
+</header>
+
+<main>
+  <div class="card">
+    <h2>1 · Add plugin repository</h2>
+    <div class="row">
+      <input id="repoUrl" type="text" placeholder="https://…/manifest.json" autocapitalize="off" autocorrect="off" spellcheck="false" />
+    </div>
+    <div class="row" style="margin-top:8px">
+      <button class="primary" id="btnAdd" style="flex:1">Add repository</button>
+    </div>
+    <div class="chips" id="presets"></div>
+    <div class="errbox" id="repoErr"></div>
+    <div class="muted" id="repoMeta" style="margin-top:8px"></div>
+  </div>
+
+  <div class="card">
+    <h2>2 · Plugins</h2>
+    <div class="row" style="margin-bottom:8px">
+      <button class="ghost" id="btnAll">Select all</button>
+      <button class="ghost" id="btnNone">Clear</button>
+      <span class="muted" id="pickCount"></span>
+    </div>
+    <table>
+      <thead><tr><th style="width:28px"></th><th>Plugin</th><th>Status</th><th>Str</th><th>Ok</th><th></th></tr></thead>
+      <tbody id="pluginRows"><tr><td colspan="6"><div class="empty">No repository added yet.</div></td></tr></tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2>3 · Test settings</h2>
+    <div class="grid2">
+      <div><label>Media type</label><select id="mediaType"><option value="movie">movie</option><option value="tv">tv</option></select></div>
+      <div><label>TMDB id</label><input id="tmdbId" type="text" value="550" /></div>
+      <div><label>Title</label><input id="title" type="text" value="Fight Club" /></div>
+      <div><label>Year</label><input id="year" type="text" value="1999" /></div>
+      <div><label>Season</label><input id="season" type="number" value="1" min="1" /></div>
+      <div><label>Episode</label><input id="episode" type="number" value="1" min="1" /></div>
+      <div><label>Streams/plugin</label><input id="maxStreams" type="number" value="2" min="1" max="10" /></div>
+      <div><label>Timeout (s)</label><input id="pluginTimeout" type="number" value="45" min="5" /></div>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <button class="primary" id="btnRun" style="flex:1" disabled>Run test</button>
+      <button class="ghost" id="btnStop" disabled>Stop</button>
+    </div>
+    <div class="bar"><i id="prog"></i></div>
+    <div class="stats" id="stats"></div>
+  </div>
+
+  <div class="card">
+    <h2>Live log</h2>
+    <div class="tabs">
+      <div class="tab on" data-filter="all">All</div>
+      <div class="tab" data-filter="nonet">No net</div>
+      <div class="tab" data-filter="problems">Problems</div>
+    </div>
+    <div id="log"><span class="muted">Waiting for a run…</span></div>
+  </div>
+</main>
+
+<script>
+var $ = function (id) { return document.getElementById(id); };
+var repo = null;
+var results = new Map();
+var running = false;
+var stopFlag = false;
+
+/* ---------------------------------------------------- native bridge */
+var seq = 0;
+var pending = new Map();
+
+window.__nativeResult = function (id, json) {
+  var resolve = pending.get(id);
+  if (!resolve) return;
+  pending.delete(id);
+  var r;
+  try { r = JSON.parse(json); } catch (e) { r = { status: 0, error: 'bad bridge response' }; }
+  resolve(r);
+};
+
+function nfetch(url, opts) {
+  opts = opts || {};
+  return new Promise(function (resolve, reject) {
+    var id = ++seq;
+    pending.set(id, function (r) {
+      if (!r || r.status === 0) return reject(new Error((r && r.error) || 'network error'));
+      resolve({
+        status: r.status,
+        url: r.url,
+        headers: { get: function (k) { return (r.headers && r.headers[String(k).toLowerCase()]) || null; } },
+        text: function () { return Promise.resolve(r.body || ''); }
+      });
+    });
+    try {
+      Native.http(id, opts.method || 'GET', url, JSON.stringify(opts.headers || {}), opts.body || null, opts.timeoutMs || 20000);
+    } catch (e) {
+      pending.delete(id);
+      reject(new Error('bridge unavailable: ' + e.message));
+    }
+  });
+}
+
+/* ------------------------------------------------------------- log */
+var filterMode = 'all';
+function logLine(level, scope, msg) {
+  var box = $('log');
+  if (box.querySelector('.muted')) box.innerHTML = '';
+  var ln = document.createElement('span');
+  ln.className = 'ln ' + (level || 'info');
+  ln.dataset.level = level || 'info';
+  var t = new Date().toLocaleTimeString('en-GB', { hour12: false });
+  ln.innerHTML = '<span class="t">' + t + '</span><span class="s">[' + esc(scope) + ']</span>' + esc(msg);
+  box.appendChild(ln);
+  while (box.children.length > 3000) box.removeChild(box.firstChild);
+  applyFilter();
+  box.scrollTop = box.scrollHeight;
+}
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+  });
+}
+function applyFilter() {
+  var kids = $('log').children;
+  for (var i = 0; i < kids.length; i++) {
+    var ln = kids[i];
+    if (!ln.dataset || !ln.dataset.level) continue;
+    var lv = ln.dataset.level, show = true;
+    if (filterMode === 'nonet') show = lv !== 'net';
+    if (filterMode === 'problems') show = lv === 'warn' || lv === 'err';
+    ln.classList.toggle('hidden', !show);
+  }
+}
+Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (t) {
+  t.onclick = function () {
+    Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (x) { x.classList.remove('on'); });
+    t.classList.add('on');
+    filterMode = t.dataset.filter;
+    applyFilter();
+  };
+});
+
+/* ---------------------------------------------------------- presets */
+var PRESETS = [
+  { label: 'All-in-One-Nuvio', url: 'https://raw.githubusercontent.com/NuvioPlugin/All-in-One-Nuvio/refs/heads/main/manifest.json' },
+  { label: 'TheARCreactorGUY/Plugins', url: 'https://raw.githubusercontent.com/TheARCreactorGUY/Plugins/main/manifest.json' }
+];
+(function () {
+  var box = $('presets');
+  PRESETS.forEach(function (p) {
+    var el = document.createElement('span');
+    el.className = 'chip';
+    el.textContent = p.label;
+    el.onclick = function () { $('repoUrl').value = p.url; addRepo(); };
+    box.appendChild(el);
+  });
+})();
+
+/* ------------------------------------------------------------- repo */
+function addRepo() {
+  var url = $('repoUrl').value.trim();
+  $('repoErr').textContent = '';
+  if (!url) { $('repoErr').textContent = 'Paste a manifest URL first.'; return; }
+  $('btnAdd').disabled = true;
+  $('btnAdd').textContent = 'Loading…';
+  logLine('info', 'repo', 'fetching ' + url);
+
+  nfetch(url, { timeoutMs: 25000 }).then(function (res) {
+    return res.text().then(function (txt) {
+      var json = JSON.parse(txt);
+      var list = Array.isArray(json) ? json : (json.scrapers || json.plugins || []);
+      if (!list.length) throw new Error('manifest has no scrapers[]');
+      repo = {
+        name: json.name || 'unnamed',
+        version: json.version || '',
+        source: url,
+        scrapers: list.map(function (s, i) {
+          var id = String(s.id || s.name || ('plugin-' + (i + 1))).trim().toLowerCase().replace(/\s+/g, '-');
+          var filename = s.filename || s.file || s.path || ('providers/' + id + '.js');
+          var codeUrl;
+          try { codeUrl = new URL(filename, url).href; } catch (e) { codeUrl = filename; }
+          return {
+            id: id,
+            name: s.name || id,
+            version: s.version || '',
+            supportedTypes: Array.isArray(s.supportedTypes) ? s.supportedTypes : ['movie', 'tv'],
+            filename: filename,
+            codeUrl: codeUrl,
+            enabled: s.enabled !== false
+          };
+        })
+      };
+      results.clear();
+      renderRows();
+      $('repoMeta').textContent = repo.name + (repo.version ? ' v' + repo.version : '') + ' · ' + repo.scrapers.length + ' plugins';
+      $('btnRun').disabled = false;
+      logLine('ok', 'repo', 'loaded "' + repo.name + '" — ' + repo.scrapers.length + ' plugin(s)');
+    });
+  }).catch(function (e) {
+    $('repoErr').textContent = e.message;
+    logLine('err', 'repo', e.message);
+  }).then(function () {
+    $('btnAdd').disabled = false;
+    $('btnAdd').textContent = 'Add repository';
+  });
+}
+$('btnAdd').onclick = addRepo;
+
+function renderRows() {
+  var tb = $('pluginRows');
+  tb.innerHTML = '';
+  if (!repo) return;
+  repo.scrapers.forEach(function (s) {
+    var tr = document.createElement('tr');
+    tr.id = 'row-' + s.id;
+    var res = results.get(s.id);
+    tr.innerHTML =
+      '<td><input type="checkbox" class="pick" data-id="' + esc(s.id) + '" ' + (s.enabled ? 'checked' : '') + '></td>' +
+      '<td><b>' + esc(s.name) + '</b><br><span class="muted" style="font-family:var(--mono);font-size:10px">' + esc(s.id) + (s.version ? ' · v' + esc(s.version) : '') + '</span></td>' +
+      '<td>' + badge(res ? res.status : 'idle') + '</td>' +
+      '<td class="num">' + (res ? res.streams : '—') + '</td>' +
+      '<td class="num">' + (res ? res.playable : '—') + '</td>' +
+      '<td>' + (res && res.sample ? '<button class="linkbtn">▶</button>' : '') + '</td>';
+    tb.appendChild(tr);
+    var b = tr.querySelector('.linkbtn');
+    if (b) b.onclick = function () { Native.play(res.sample); };
+  });
+  updateCount();
+}
+function badge(status) {
+  var map = { idle: 'idle', testing: 'testing', workable: 'OK', partial: 'PART', broken: 'FAIL' };
+  return '<span class="badge ' + status + '">' + (map[status] || status) + '</span>';
+}
+function updateCount() {
+  var n = document.querySelectorAll('.pick:checked').length;
+  $('pickCount').textContent = n + ' selected';
+}
+document.addEventListener('change', function (e) { if (e.target.classList.contains('pick')) updateCount(); });
+$('btnAll').onclick = function () { Array.prototype.forEach.call(document.querySelectorAll('.pick'), function (c) { c.checked = true; }); updateCount(); };
+$('btnNone').onclick = function () { Array.prototype.forEach.call(document.querySelectorAll('.pick'), function (c) { c.checked = false; }); updateCount(); };
+
+/* --------------------------------------------------------- sandbox */
+function withTimeout(p, ms, label) {
+  return new Promise(function (resolve, reject) {
+    var t = setTimeout(function () { reject(new Error(label + ' timed out after ' + ms + 'ms')); }, ms);
+    p.then(function (v) { clearTimeout(t); resolve(v); }, function (e) { clearTimeout(t); reject(e); });
+  });
+}
+
+function makeSandbox(callArgs, log, fetchTimeoutMs) {
+  var netCount = 0;
+  function sbFetch(input, init) {
+    init = init || {};
+    var url = typeof input === 'string' ? input : (input && (input.url || input.href)) || String(input);
+    var method = String(init.method || 'GET').toUpperCase();
+    var headers = {};
+    if (init.headers) {
+      if (typeof init.headers.forEach === 'function') init.headers.forEach(function (v, k) { headers[k] = v; });
+      else if (Array.isArray(init.headers)) init.headers.forEach(function (p) { headers[p[0]] = p[1]; });
+      else Object.keys(init.headers).forEach(function (k) { headers[k] = init.headers[k]; });
+    }
+    var t0 = Date.now();
+    return nfetch(url, { method: method, headers: headers, body: init.body, timeoutMs: fetchTimeoutMs })
+      .then(function (res) {
+        if (netCount++ < 50) log('net', method + ' ' + short(url, 110) + ' -> ' + res.status + ' (' + (Date.now() - t0) + 'ms)');
+        return res;
+      })
+      .catch(function (e) {
+        if (netCount++ < 50) log('warn', method + ' ' + short(url, 110) + ' -> FAILED: ' + e.message);
+        throw e;
+      });
+  }
+  var sb = {
+    fetch: sbFetch,
+    console: {
+      log: function () { log('plugin', args(arguments)); },
+      info: function () { log('plugin', args(arguments)); },
+      warn: function () { log('warn', args(arguments)); },
+      error: function () { log('err', args(arguments)); },
+      debug: function () { log('plugin', args(arguments)); }
+    },
+    atob: function (s) { return atob(String(s)); },
+    btoa: function (s) { return btoa(String(s)); },
+    TextEncoder: TextEncoder,
+    TextDecoder: TextDecoder,
+    URL: URL,
+    URLSearchParams: URLSearchParams,
+    setTimeout: setTimeout,
+    clearTimeout: clearTimeout,
+    setInterval: setInterval,
+    clearInterval: clearInterval,
+    AbortSignal: { abort: function () { return new AbortController().signal; } },
+    module: { exports: {} },
+    exports: {},
+    __CALL_ARGS__: callArgs,
+    __exports: {}
+  };
+  sb.globalThis = sb;
+  return sb;
+}
+function args(a) {
+  var out = [];
+  for (var i = 0; i < a.length; i++) {
+    var v = a[i];
+    out.push(typeof v === 'object' ? safeJson(v) : String(v));
+  }
+  return out.join(' ');
+}
+function safeJson(v) { try { return JSON.stringify(v); } catch (e) { return String(v); } }
+function short(s, n) { s = String(s == null ? '' : s); return s.length > n ? s.slice(0, n) + '…' : s; }
+
+function runPlugin(code, callArgs, opts, log) {
+  var sb = makeSandbox(callArgs, log, opts.fetchTimeoutMs);
+  var wrapped =
+    'with (__sb) {\n' + code + '\n' +
+    ';__sb.__exports.fn = (typeof getStreams === "function") ? getStreams : ' +
+    '((typeof module !== "undefined" && module && module.exports) ? module.exports.getStreams : null);\n}';
+  var runner;
+  try {
+    runner = new Function('__sb', wrapped);
+    runner(sb);
+  } catch (e) {
+    throw new Error('plugin failed to load: ' + e.message);
+  }
+  var fn = sb.__exports.fn || sb.getStreams;
+  if (typeof fn !== 'function') throw new Error('plugin does not expose getStreams()');
+
+  var call = Promise.resolve().then(function () {
+    return fn(callArgs.tmdbId, callArgs.mediaType, callArgs.season, callArgs.episode);
+  });
+
+  return withTimeout(call, opts.pluginTimeoutMs, 'getStreams()').then(function (streams) {
+    if (!Array.isArray(streams)) throw new Error('getStreams() did not return an array');
+    return streams.filter(function (s) { return s && typeof s.url === 'string' && s.url.trim(); });
+  });
+}
+
+/* ----------------------------------------------------------- check */
+function checkStream(stream, timeoutMs) {
+  var url = String(stream.url || '');
+  if (!/^https?:\/\//i.test(url)) {
+    return Promise.resolve({ status: 0, contentType: '', playable: false, note: 'not an http(s) url' });
+  }
+  var headers = {};
+  if (stream.headers) Object.keys(stream.headers).forEach(function (k) { headers[k] = stream.headers[k]; });
+  headers['Range'] = 'bytes=0-1024';
+
+  return nfetch(url, { headers: headers, timeoutMs: timeoutMs }).then(function (res) {
+    var ct = String(res.headers.get('content-type') || '').toLowerCase();
+    var isPlaylist = /\.m3u8(\?|$)/i.test(url);
+    var okStatus = res.status === 200 || res.status === 206;
+    var okType = /^(video\/|application\/vnd\.apple\.mpegurl|application\/x-mpegurl|application\/octet-stream|binary\/octet-stream|application\/dash\+xml)/.test(ct) ||
+      (isPlaylist && ct.indexOf('text/html') === -1);
+    var playable = okStatus && okType && ct.indexOf('text/html') === -1;
+    var note = '';
+    if (!okStatus) note = 'HTTP ' + res.status;
+    else if (ct.indexOf('text/html') > -1) note = 'html page, not media';
+    else if (!okType) note = 'content-type ' + (ct || 'missing');
+    return { status: res.status, contentType: ct, playable: playable, note: note };
+  }).catch(function (e) {
+    return { status: 0, contentType: '', playable: false, note: e.message };
+  });
+}
+
+/* ------------------------------------------------------------- run */
+$('btnRun').onclick = function () {
+  if (!repo || running) return;
+  var ids = [];
+  Array.prototype.forEach.call(document.querySelectorAll('.pick:checked'), function (c) { ids.push(c.dataset.id); });
+  if (!ids.length) { logLine('warn', 'job', 'No plugin selected'); return; }
+
+  var media = {
+    tmdbId: $('tmdbId').value.trim(),
+    mediaType: $('mediaType').value,
+    title: $('title').value.trim(),
+    year: $('year').value.trim(),
+    season: Number($('season').value) || 1,
+    episode: Number($('episode').value) || 1
+  };
+  var opts = {
+    maxStreams: Number($('maxStreams').value) || 2,
+    pluginTimeoutMs: (Number($('pluginTimeout').value) || 45) * 1000,
+    fetchTimeoutMs: 15000
+  };
+
+  results.clear();
+  renderRows();
+  running = true;
+  stopFlag = false;
+  $('btnRun').disabled = true;
+  $('btnRun').textContent = 'Running…';
+  $('btnStop').disabled = false;
+  $('prog').style.width = '0%';
+  $('stats').innerHTML = '';
+  $('log').innerHTML = '';
+
+  var callArgs = {
+    tmdbId: media.tmdbId, mediaType: media.mediaType, title: media.title, name: media.title,
+    year: media.year, releaseDate: media.year ? media.year + '-01-01' : '',
+    season: media.season, episode: media.episode, originalLanguage: 'en'
+  };
+
+  logLine('info', 'job', 'repo ' + repo.name + ' · ' + ids.length + ' plugin(s) · ' + media.mediaType + ' "' + media.title + '"');
+
+  var queue = repo.scrapers.filter(function (s) { return ids.indexOf(s.id) > -1; });
+  var total = queue.length, done = 0, summary = { workable: 0, partial: 0, broken: 0 };
+
+  function next() {
+    if (stopFlag || !queue.length) return Promise.resolve();
+    var scraper = queue.shift();
+    return runOne(scraper).then(function () {
+      done++;
+      $('prog').style.width = Math.round((done / total) * 100) + '%';
+      return next();
+    });
+  }
+  function runOne(scraper) {
+    var scope = scraper.id;
+    var t0 = Date.now();
+    setStatus(scraper.id, 'testing');
+    logLine('info', scope, 'start — ' + scraper.name);
+
+    return nfetch(scraper.codeUrl, { timeoutMs: 25000 })
+      .then(function (res) {
+        if (res.status !== 200) throw new Error('plugin source HTTP ' + res.status);
+        return res.text();
+      })
+      .then(function (code) {
+        logLine('info', scope, 'source loaded (' + (code.length / 1024).toFixed(1) + ' KB)');
+        return runPlugin(code, callArgs, opts, function (level, msg) { logLine(level, scope, msg); });
+      })
+      .then(function (streams) {
+        var result = { id: scraper.id, name: scraper.name, status: 'broken', streams: streams.length, playable: 0, sample: null, ms: 0 };
+        logLine(streams.length ? 'ok' : 'warn', scope, 'getStreams() returned ' + streams.length + ' stream(s)');
+        if (!streams.length) return result;
+
+        var probe = streams.slice(0, opts.maxStreams);
+        var chain = Promise.resolve();
+        probe.forEach(function (s) {
+          chain = chain.then(function () {
+            return checkStream(s, opts.fetchTimeoutMs).then(function (c) {
+              logLine(c.playable ? 'ok' : 'warn', scope,
+                '  check [' + (s.quality || '?') + '] HTTP ' + (c.status || '-') + ' ' + (c.contentType || '-') +
+                (c.playable ? ' PLAYABLE' : ' not playable — ' + (c.note || '')));
+              if (c.playable) {
+                result.playable++;
+                if (!result.sample) result.sample = s.url;
+              }
+            });
+          });
+        });
+        return chain.then(function () {
+          result.status = result.playable > 0 ? 'workable' : 'partial';
+          return result;
+        });
+      })
+      .catch(function (e) {
+        logLine('err', scope, 'FAILED — ' + e.message);
+        return { id: scraper.id, name: scraper.name, status: 'broken', streams: 0, playable: 0, sample: null, ms: 0, error: e.message };
+      })
+      .then(function (result) {
+        result.ms = Date.now() - t0;
+        results.set(result.id, result);
+        summary[result.status]++;
+        updateRow(result);
+        logLine(result.status === 'workable' ? 'ok' : result.status === 'partial' ? 'warn' : 'err',
+          scope, 'verdict ' + result.status.toUpperCase() + ' — ' + result.playable + '/' + result.streams + ' playable');
+        renderStats(summary, done, total);
+      });
+  }
+
+  // three plugins at a time
+  var workers = [];
+  for (var i = 0; i < Math.min(3, total); i++) workers.push(next());
+  Promise.all(workers).then(function () {
+    running = false;
+    $('btnRun').disabled = false;
+    $('btnRun').textContent = 'Run test';
+    $('btnStop').disabled = true;
+    logLine('ok', 'job', 'finished — ' + summary.workable + ' workable, ' + summary.partial + ' partial, ' + summary.broken + ' broken');
+  });
+};
+
+$('btnStop').onclick = function () {
+  stopFlag = true;
+  $('btnStop').disabled = true;
+  logLine('warn', 'job', 'stopping after the current plugin…');
+};
+
+function setStatus(id, status) {
+  var row = $('row-' + id);
+  if (row) row.children[2].innerHTML = badge(status);
+}
+function updateRow(res) {
+  var row = $('row-' + res.id);
+  if (!row) return;
+  row.children[2].innerHTML = badge(res.status);
+  row.children[3].textContent = res.streams;
+  row.children[4].textContent = res.playable;
+  row.children[5].innerHTML = res.sample ? '<button class="linkbtn">▶</button>' : '';
+  var b = row.querySelector('.linkbtn');
+  if (b) b.onclick = function () { Native.play(res.sample); };
+}
+function renderStats(s, done, total) {
+  $('stats').innerHTML =
+    '<div class="stat w">workable <b>' + s.workable + '</b></div>' +
+    '<div class="stat p">partial <b>' + s.partial + '</b></div>' +
+    '<div class="stat b">broken <b>' + s.broken + '</b></div>' +
+    '<div class="stat">done <b>' + done + '/' + total + '</b></div>';
+}
+</script>
+</body>
+</html>

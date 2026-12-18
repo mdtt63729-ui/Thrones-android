@@ -41,3 +41,16 @@ Requirements: JDK 17, Android SDK 36 (platform + build-tools 36.0.0), Gradle 8.1
 
 Personal use only. Pinterest's terms restrict automated access and re-hosting of
 media; images remain the property of their uploaders.
+
+## Plugin Tester module (`plugintester`)
+
+A second app in this repo: paste a Nuvio-style plugin repository manifest URL,
+see every plugin it declares, and test whether each one really works — live
+logs, HTTP range checks and a play button per working plugin.
+
+```bash
+gradle :plugintester:assembleRelease   # signed with the same keystore.properties
+```
+
+The release APK is uploaded as the `plugin-tester-release-apk` artifact by
+`.github/workflows/android.yml`. It uses the same signing secrets as the main app.
